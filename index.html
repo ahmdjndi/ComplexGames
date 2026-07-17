@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Fruit Hunter 3D</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <style>
+    #hud {
+      position: fixed;
+      top: 20px; left: 0; right: 0;
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      z-index: 999;
+      pointer-events: none;
+    }
+    #hud .box {
+      background: rgba(15, 23, 42, 0.8);
+      color: white;
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 1rem;
+      padding: 8px 20px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+    #hud .box span.value {
+      color: #facc15;
+      font-weight: bold;
+    }
+    #minimap-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 150px;
+      height: 150px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 2px solid #facc15;
+      border-radius: 10px;
+      backdrop-filter: blur(5px);
+      z-index: 999;
+    }
+    #minimap {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+    .minimap-dot {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+    #player-dot {
+      width: 6px;
+      height: 6px;
+      background: white;
+      z-index: 10;
+    }
+    #overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, #10b981 0%, #064e3b 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      z-index: 9999;
+      text-align: center;
+    }
+    .menu-card {
+      background: rgba(6, 78, 59, 0.7);
+      backdrop-filter: blur(15px);
+      padding: 50px;
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      max-width: 600px;
+      width: 90%;
+    }
+    #overlay h1 {
+      font-size: 3.5rem;
+      margin: 0 0 10px 0;
+      background: linear-gradient(to bottom, #fff, #a7f3d0);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -1px;
+    }
+    #overlay p {
+      font-size: 1.1rem;
+      color: #d1fae5;
+      margin-bottom: 30px;
+      line-height: 1.8;
+    }
+    .controls-hint {
+      display: flex;
+      justify-content: center;
+      gap: 25px;
+      margin-bottom: 40px;
+      color: #a7f3d0;
+      font-size: 0.95rem;
+    }
+    .controls-hint b {
+      color: #facc15;
+      margin-right: 4px;
+    }
+    #overlay button {
+      padding: 16px 48px;
+      font-size: 1.2rem;
+      background: #059669;
+      border: none;
+      border-radius: 14px;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.2s;
+      box-shadow: 0 4px 0 #064e3b;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    #overlay button:hover {
+      background: #10b981;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 #065f46;
+    }
+    #overlay button:active {
+      transform: translateY(2px);
+      box-shadow: 0 0px 0 #065f46;
+    }
+    #overlay button.secondary {
+      background: #374151;
+      box-shadow: 0 4px 0 #1f2937;
+      margin-top: 15px;
+    }
+    #overlay button.secondary:hover {
+      background: #4b5563;
+      box-shadow: 0 6px 0 #374151;
+    }
+    /* Loading Screen Styles */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      background: #064e3b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+      color: white;
+      font-family: 'Segoe UI', sans-serif;
+    }
+    .loader {
+      width: 50px;
+      height: 50px;
+      border: 5px solid #065f46;
+      border-top: 5px solid #10b981;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 20px;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .loading-text {
+      letter-spacing: 4px;
+      font-weight: bold;
+      color: #94a3b8;
+      font-size: 0.8rem;
+    }
+    #message {
+      position: fixed;
+      top: 15%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: #facc15;
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 1.5em;
+      display: none;
+      z-index: 1000;
+      pointer-events: none;
+      text-align: center;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div id="loading-screen">
+  <div class="loader"></div>
+  <div class="loading-text">MEMUAT DUNIA...</div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="box">⏱ <span id="timerDisplay" class="value">60</span>s</div>
+  <div class="box">🍎 <span id="scoreDisplay" class="value">0</span> / <span id="totalDisplay">0</span></div>
+  <div class="box" id="hpDisplay">❤️❤️❤️</div>
+</div>
+
+<div id="minimap-container">
+  <div id="minimap">
+    <div id="player-dot" class="minimap-dot"></div>
+  </div>
+</div>
+
+<!-- Pop-up pesan -->
+<div id="message"></div>
+
+<!-- Start Screen -->
+<div id="overlay">
+  <div class="menu-card">
+    <h1>🍎 Fruit Hunter</h1>
+    <p>Jelajahi dunia luas dan kumpulkan buah-buahan segar sebelum waktu habis. Waspadai serigala yang lapar!</p>
+
+    <div class="controls-hint">
+      <span><b>WASD</b> Gerak</span>
+      <span><b>SHIFT</b> Lari</span>
+      <span><b>SPACE</b> Lompat</span>
+      <span><b>MOUSE</b> Kamera</span>
+    </div>
+
+    <button onclick="startGame()">
+      <span>MULAI BERMAIN</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+    </button>
+  </div>
+</div>
+
+<!-- A-Frame Scene -->
+<a-scene id="scene" shadow="type: basic" renderer="antialias: true; colorManagement: true" vr-mode-ui="enabled: false" loading-screen="enabled: false">
+
+  <!-- Langit Bergradasi -->
+  <a-sky color="#064e3b"></a-sky>
+
+  <!-- Matahari Cinematic (Simple Round) -->
+  <a-entity id="sun" position="-20 40 20">
+    <a-light type="directional" color="#d1fae5" intensity="1.2" castShadow="true"
+             shadow-camera-left="-35" shadow-camera-right="35" shadow-camera-top="35" shadow-camera-bottom="-35"
+             shadow-map-width="1024" shadow-map-height="1024" shadow-bias="-0.0005"></a-light>
+    <a-sphere radius="3" color="#fef08a" material="shader: flat; fog: false"></a-sphere>
+  </a-entity>
+
+  <!-- Ambient & Fill Light -->
+  <a-light type="ambient" color="#ffffff" intensity="0.8"></a-light>
+
+  <!-- Awan-awan (Sistem Procedural) -->
+  <a-entity id="clouds"></a-entity>
+
+  <!-- Lantai Kotak-Kotak (Sangat Luas) -->
+  <a-plane id="floor"
+    position="0 0 0"
+    rotation="-90 0 0"
+    width="200" height="200"
+    material="roughness: 1; metalness: 0; repeat: 200 200"
+    shadow="receive: true">
+  </a-plane>
+
+  <!-- Dinding batas (Sangat Luas) -->
+  <a-box position="0 2 -100"  width="200" height="4" depth="0.5" color="#64748b" material="roughness: 1; metalness: 0" shadow="receive: true"></a-box>
+  <a-box position="0 2 100"   width="200" height="4" depth="0.5" color="#64748b" material="roughness: 1; metalness: 0" shadow="receive: true"></a-box>
+  <a-box position="-100 2 0"  width="0.5" height="4" depth="200" color="#64748b" material="roughness: 1; metalness: 0" shadow="receive: true"></a-box>
+  <a-box position="100 2 0"   width="0.5" height="4" depth="200" color="#64748b" material="roughness: 1; metalness: 0" shadow="receive: true"></a-box>
+
+  <!-- Kontainer untuk gems dan obstacles -->
+  <a-entity id="gems"></a-entity>
+  <a-entity id="obstacles"></a-entity>
+
+  <!-- Dekorasi -->
+  <a-entity id="decorations"></a-entity>
+  <a-entity id="environment"></a-entity>
+
+  <!-- Kamera & Karakter Pemain -->
+  <a-entity id="rig" position="0 0 0" wasd-controls="acceleration: 45; damping: 0.25" look-controls="pointerLockEnabled: true" player-move-anim>
+    <a-entity id="characterModel" shadow="cast: true; receive: true">
+      <!-- Kepala -->
+      <a-box position="0 1.5 0" width="0.4" height="0.4" depth="0.4" color="#f2d2b6" shadow="cast: true">
+        <a-entity position="0 0.05 -0.21">
+          <a-sphere position="-0.1 0.05 0" radius="0.03" color="black"></a-sphere>
+          <a-sphere position="0.1 0.05 0" radius="0.03" color="black"></a-sphere>
+          <a-box position="0 -0.1 0" width="0.15" height="0.02" depth="0.01" color="black"></a-box>
+        </a-entity>
+      </a-box>
+      <!-- Badan -->
+      <a-box position="0 0.9 0" width="0.6" height="0.8" depth="0.3" color="#fedc56" shadow="cast: true">
+        <a-box position="0 0.15 -0.16" width="0.15" height="0.15" depth="0.01" color="white"></a-box>
+      </a-box>
+      <!-- Tangan -->
+      <a-entity id="leftHand" position="-0.4 1.3 0"><a-box position="0 -0.3 0" width="0.2" height="0.6" depth="0.2" color="#f2d2b6" shadow="cast: true"></a-box></a-entity>
+      <a-entity id="rightHand" position="0.4 1.3 0"><a-box position="0 -0.3 0" width="0.2" height="0.6" depth="0.2" color="#f2d2b6" shadow="cast: true"></a-box></a-entity>
+      <!-- Kaki -->
+      <a-entity id="leftFoot" position="-0.15 0.5 0"><a-box position="0 -0.25 0" width="0.22" height="0.5" depth="0.22" color="#a2b2d0" shadow="cast: true"></a-box></a-entity>
+      <a-entity id="rightFoot" position="0.15 0.5 0"><a-box position="0 -0.25 0" width="0.22" height="0.5" depth="0.22" color="#a2b2d0" shadow="cast: true"></a-box></a-entity>
+    </a-entity>
+
+    <a-camera id="camera" position="0 3 5" rotation="-25 0 0" look-controls-enabled="false" wasd-controls-enabled="false"></a-camera>
+  </a-entity>
+
+</a-scene>
+
+<script>
+let score = 0;
+let totalFruits = 0;
+let hp = 3;
+let timeLeft = 60;
+let gameRunning = false;
+let timerInterval = null;
+let fruitList = [];
+let obstacleList = [];
+
+const FRUIT_TYPES = [
+  { name: 'Apel', color: '#ef4444', shape: 'apple', emoji: '🍎' },
+  { name: 'Mangga', color: '#fbbf24', shape: 'mango', emoji: '🥭' },
+  { name: 'Pisang', color: '#fde047', shape: 'banana', emoji: '🍌' },
+  { name: 'Jeruk', color: '#f97316', shape: 'orange', emoji: '🍊' }
+];
+const FRUIT_COUNT = 15;
+const OBSTACLE_COUNT = 25;
+
+window.addEventListener('load', () => {
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('start') === 'true') {
+    setTimeout(() => {
+      const loader = document.getElementById('loading-screen');
+      if (loader) loader.style.display = 'none';
+      startGame();
+    }, 500);
+  } else {
+    setTimeout(() => {
+      const loader = document.getElementById('loading-screen');
+      if (loader) {
+        loader.style.transition = 'opacity 0.5s ease';
+        loader.style.opacity = '0';
+        setTimeout(() => loader.style.display = 'none', 500);
+      }
+    }, 2000);
+  }
+});
+
+function startGame() {
+  document.getElementById('overlay').style.display = 'none';
+  setupFloorPattern();
+  score = 0; hp = 3; timeLeft = 60; gameRunning = true;
+  fruitList = []; obstacleList = [];
+  spawnFruits(); spawnObstacles(); spawnDecorations(); spawnEnvironment(); spawnClouds();
+  updateHUD();
+  startTimer(); startCollisionLoop();
+}
+
+function setupFloorPattern() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128; canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#4ade80'; ctx.fillRect(0, 0, 128, 128);
+  ctx.fillStyle = '#22c55e';
+  ctx.fillRect(0, 0, 64, 64);
+  ctx.fillRect(64, 64, 64, 64);
+  const floor = document.getElementById('floor');
+  floor.setAttribute('src', canvas.toDataURL());
+}
+
+function spawnFruits() {
+  const container = document.getElementById('gems');
+  container.innerHTML = '';
+  const minimap = document.getElementById('minimap');
+  const oldDots = minimap.querySelectorAll('.fruit-dot');
+  oldDots.forEach(dot => dot.remove());
+
+  totalFruits = FRUIT_COUNT;
+  for (let i = 0; i < FRUIT_COUNT; i++) {
+    const x = randRange(-95, 95); const z = randRange(-95, 95);
+    const type = FRUIT_TYPES[i % FRUIT_TYPES.length];
+    const fruit = document.createElement('a-entity');
+    fruit.setAttribute('position', `${x} 1.8 ${z}`);
+    fruit.dataset.collected = 'false';
+    fruit.dataset.name = type.name;
+    fruit.dataset.emoji = type.emoji;
+
+    const dot = document.createElement('div');
+    dot.className = 'minimap-dot fruit-dot';
+    dot.style.background = type.color;
+    dot.dataset.id = i;
+    minimap.appendChild(dot);
+    fruit.dataset.minimapId = i;
+
+    if (type.shape === 'apple') {
+      const body = document.createElement('a-sphere');
+      body.setAttribute('radius', '1.5'); body.setAttribute('color', type.color);
+      const stem = document.createElement('a-box');
+      stem.setAttribute('width', '0.2'); stem.setAttribute('height', '0.5'); stem.setAttribute('depth', '0.2');
+      stem.setAttribute('color', '#451a03'); stem.setAttribute('position', '0 1.5 0');
+      fruit.appendChild(body); fruit.appendChild(stem);
+    } else if (type.shape === 'mango') {
+      const body = document.createElement('a-sphere');
+      body.setAttribute('radius', '1.6'); body.setAttribute('color', type.color);
+      body.setAttribute('scale', '0.8 1.2 0.8');
+      fruit.appendChild(body);
+    } else if (type.shape === 'banana') {
+      const body = document.createElement('a-cylinder');
+      body.setAttribute('radius', '0.4'); body.setAttribute('height', '2.2');
+      body.setAttribute('color', type.color); body.setAttribute('rotation', '0 0 45');
+      fruit.appendChild(body);
+    } else {
+      const body = document.createElement('a-sphere');
+      body.setAttribute('radius', '1.5'); body.setAttribute('color', type.color);
+      fruit.appendChild(body);
+    }
+
+    fruit.setAttribute('animation', `property: rotation; to: 0 360 0; dur: 2000; easing: linear; loop: true`);
+    container.appendChild(fruit);
+    fruitList.push(fruit);
+  }
+  document.getElementById('totalDisplay').textContent = FRUIT_COUNT;
+}
+
+function spawnObstacles() {
+  const container = document.getElementById('obstacles');
+  container.innerHTML = '';
+  for (let i = 0; i < OBSTACLE_COUNT; i++) {
+    let x, z;
+    do { x = randRange(-90, 90); z = randRange(-90, 90); } while (Math.abs(x) < 8 && Math.abs(z) < 8);
+    const wolf = document.createElement('a-entity');
+    wolf.setAttribute('position', `${x} 0 ${z}`);
+    wolf.setAttribute('aggressive-obstacle', '');
+    const body = document.createElement('a-box');
+    body.setAttribute('width', '0.8'); body.setAttribute('height', '0.6'); body.setAttribute('depth', '1.2');
+    body.setAttribute('color', '#4b5563'); body.setAttribute('position', '0 0.6 0');
+    body.setAttribute('shadow', 'cast: true');
+    const head = document.createElement('a-box');
+    head.setAttribute('width', '0.5'); head.setAttribute('height', '0.5'); head.setAttribute('depth', '0.5');
+    head.setAttribute('color', '#374151'); head.setAttribute('position', '0 0.9 0.6');
+    const snout = document.createElement('a-box');
+    snout.setAttribute('width', '0.25'); snout.setAttribute('height', '0.2'); snout.setAttribute('depth', '0.3');
+    snout.setAttribute('color', '#1f2937'); snout.setAttribute('position', '0 0.8 0.9');
+    const earL = document.createElement('a-box');
+    earL.setAttribute('width', '0.1'); earL.setAttribute('height', '0.2'); earL.setAttribute('depth', '0.1');
+    earL.setAttribute('color', '#374151'); earL.setAttribute('position', '-0.15 1.2 0.6');
+    const earR = earL.cloneNode();
+    earR.setAttribute('position', '0.15 1.2 0.6');
+    const eyeL = document.createElement('a-sphere');
+    eyeL.setAttribute('radius', '0.05'); eyeL.setAttribute('color', '#ff0000');
+    eyeL.setAttribute('position', '-0.15 1.0 0.85');
+    eyeL.setAttribute('class', 'wolf-eye');
+    eyeL.setAttribute('material', 'shader: flat');
+    const eyeR = eyeL.cloneNode();
+    eyeR.setAttribute('position', '0.15 1.0 0.85');
+    eyeR.setAttribute('material', 'shader: flat');
+    const legPositions = [[-0.25, 0.2, 0.4], [0.25, 0.2, 0.4], [-0.25, 0.2, -0.4], [0.25, 0.2, -0.4]];
+    legPositions.forEach(pos => {
+      const leg = document.createElement('a-box');
+      leg.setAttribute('width', '0.2'); leg.setAttribute('height', '0.4'); leg.setAttribute('depth', '0.2');
+      leg.setAttribute('color', '#374151'); leg.setAttribute('position', pos.join(' '));
+      wolf.appendChild(leg);
+    });
+    wolf.appendChild(body); wolf.appendChild(head); wolf.appendChild(snout); wolf.appendChild(earL); wolf.appendChild(earR); wolf.appendChild(eyeL); wolf.appendChild(eyeR);
+    container.appendChild(wolf);
+    obstacleList.push(wolf);
+  }
+}
+
+function spawnDecorations() {
+  const container = document.getElementById('decorations');
+  container.innerHTML = '';
+  const corners = [[-95,0,-95],[95,0,-95],[-95,0,95],[95,0,95]];
+  corners.forEach(([x,y,z]) => {
+    const pillar = document.createElement('a-cylinder');
+    pillar.setAttribute('position', `${x} 3 ${z}`);
+    pillar.setAttribute('radius', '0.8'); pillar.setAttribute('height', '12');
+    pillar.setAttribute('color', '#475569');
+    container.appendChild(pillar);
+  });
+}
+
+function spawnEnvironment() {
+  const container = document.getElementById('environment');
+  container.innerHTML = '';
+  for (let i = 0; i < 40; i++) {
+    let x, z;
+    do { x = randRange(-95, 95); z = randRange(-95, 95); } while (Math.abs(x) < 5 && Math.abs(z) < 5);
+    const tree = document.createElement('a-entity');
+    tree.setAttribute('position', `${x} 0 ${z}`);
+    const trunk = document.createElement('a-cylinder');
+    trunk.setAttribute('radius', '0.5'); trunk.setAttribute('height', '3');
+    trunk.setAttribute('color', '#78350f'); trunk.setAttribute('position', '0 1.5 0');
+    const leaves = document.createElement('a-sphere');
+    leaves.setAttribute('radius', '2.2'); leaves.setAttribute('color', '#059669');
+    leaves.setAttribute('position', '0 4 0');
+    tree.appendChild(trunk); tree.appendChild(leaves);
+    container.appendChild(tree);
+  }
+}
+
+function spawnClouds() {
+  const container = document.getElementById('clouds');
+  container.innerHTML = '';
+  for (let i = 0; i < 25; i++) {
+    const cloud = document.createElement('a-entity');
+    const x = randRange(-250, 250);
+    const y = randRange(40, 70);
+    const z = randRange(-250, 250);
+    cloud.setAttribute('position', `${x} ${y} ${z}`);
+    const partsCount = Math.floor(randRange(6, 10));
+    for (let j = 0; j < partsCount; j++) {
+      const part = document.createElement('a-box');
+      part.setAttribute('width', randRange(20, 35));
+      part.setAttribute('height', randRange(5, 10));
+      part.setAttribute('depth', randRange(20, 30));
+      part.setAttribute('position', `${randRange(-15, 15)} ${randRange(-3, 3)} ${randRange(-10, 10)}`);
+      part.setAttribute('color', 'white');
+      part.setAttribute('opacity', '0.85');
+      part.setAttribute('material', 'shader: flat');
+      cloud.appendChild(part);
+    }
+    const speed = randRange(100000, 200000);
+    cloud.setAttribute('animation', `property: position; from: ${x} ${y} ${z}; to: ${x + 600} ${y} ${z}; dur: ${speed}; easing: linear; loop: true`);
+    container.appendChild(cloud);
+  }
+}
+
+function startTimer() {
+  timerInterval = setInterval(() => {
+    if (!gameRunning) return;
+    timeLeft--;
+    document.getElementById('timerDisplay').textContent = timeLeft;
+    if (timeLeft <= 0) endGame(false);
+  }, 1000);
+}
+
+function startCollisionLoop() {
+  setInterval(() => {
+    if (!gameRunning) return;
+    const playerPos = document.getElementById('rig').object3D.position;
+    const playerDot = document.getElementById('player-dot');
+    playerDot.style.left = `${(playerPos.x + 100) / 200 * 100}%`;
+    playerDot.style.top = `${(playerPos.z + 100) / 200 * 100}%`;
+    fruitList.forEach(fruit => {
+      if (fruit.dataset.collected === 'true') return;
+      const dot = document.querySelector(`.fruit-dot[data-id="${fruit.dataset.minimapId}"]`);
+      if (dot) {
+        const pos = fruit.object3D.position;
+        dot.style.left = `${(pos.x + 100) / 200 * 100}%`;
+        dot.style.top = `${(pos.z + 100) / 200 * 100}%`;
+      }
+      if (playerPos.distanceTo(fruit.object3D.position) < 2.5) collectFruit(fruit);
+    });
+    obstacleList.forEach(obs => {
+      if (playerPos.distanceTo(obs.object3D.position) < 2.0) hitObstacle(obs);
+    });
+  }, 100);
+}
+
+let lastHitTime = 0;
+function hitObstacle(obs) {
+  const now = Date.now();
+  if (now - lastHitTime < 1500) return;
+  lastHitTime = now;
+  hp--; updateHUD(); showMessage('💥 Kena! -1 HP');
+  if (hp <= 0) endGame(false);
+}
+
+function collectFruit(fruit) {
+  fruit.dataset.collected = 'true'; score++;
+  fruit.setAttribute('visible', false);
+  const dot = document.querySelector(`.fruit-dot[data-id="${fruit.dataset.minimapId}"]`);
+  if (dot) dot.remove();
+  updateHUD();
+  const fruitName = fruit.dataset.name;
+  const fruitEmoji = fruit.dataset.emoji;
+  showMessage(`+1 ${fruitName} ${fruitEmoji}`);
+  if (score >= totalFruits) endGame(true);
+}
+
+function updateHUD() {
+  document.getElementById('scoreDisplay').textContent = score;
+  document.getElementById('totalDisplay').textContent = totalFruits;
+  document.getElementById('hpDisplay').textContent = '❤️'.repeat(hp) || '💀';
+}
+
+function showMessage(text) {
+  const el = document.getElementById('message');
+  el.textContent = text; el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 1200);
+}
+
+function endGame(won) {
+  gameRunning = false; clearInterval(timerInterval);
+  const overlay = document.getElementById('overlay');
+  overlay.innerHTML = `
+    <div class="menu-card">
+      <h1>${won ? '🏆 Menang!' : '💀 Game Over'}</h1>
+      <p>${won ? 'Luar biasa! Kamu berhasil mengumpulkan semua buah.' : 'Jangan menyerah! Serigala itu memang cukup lincah.'}</p>
+      <div style="display: flex; flex-direction: column; gap: 12px; align-items: center;">
+        <button onclick="restartGame(true)">
+          <span>🔄 MAIN LAGI</span>
+        </button>
+        <button class="secondary" onclick="restartGame(false)">
+          <span>🏠 KEMBALI KE MENU</span>
+        </button>
+      </div>
+    </div>`;
+  overlay.style.display = 'flex';
+}
+
+function restartGame(immediate) {
+  if (immediate) {
+    window.location.href = window.location.pathname + '?start=true';
+  } else {
+    window.location.href = window.location.pathname;
+  }
+}
+
+AFRAME.registerComponent('aggressive-obstacle', {
+  init: function() {
+    this.player = document.getElementById('rig');
+    this.chaseSpeed = 0.12;
+    this.detectionRange = 18;
+    this.isChasing = false;
+    this.eyes = this.el.querySelectorAll('.wolf-eye');
+  },
+  tick: function(time, delta) {
+    if (!gameRunning) return;
+    const playerPos = this.player.object3D.position;
+    const obsPos = this.el.object3D.position;
+    const dist = playerPos.distanceTo(obsPos);
+    if (dist < this.detectionRange) {
+      if (!this.isChasing) {
+        this.isChasing = true;
+        this.eyes.forEach(eye => eye.setAttribute('scale', '2 2 2'));
+      }
+      this.el.object3D.lookAt(playerPos.x, obsPos.y, playerPos.z);
+      const direction = new THREE.Vector3().subVectors(playerPos, obsPos).normalize();
+      direction.y = 0;
+      obsPos.addScaledVector(direction, this.chaseSpeed);
+    } else if (this.isChasing) {
+      this.isChasing = false;
+      this.eyes.forEach(eye => eye.setAttribute('scale', '1 1 1'));
+    }
+  }
+});
+
+AFRAME.registerComponent('player-move-anim', {
+  init: function () {
+    this.prevPos = new THREE.Vector3();
+    this.character = this.el.querySelector('#characterModel');
+    this.leftHand = this.el.querySelector('#leftHand');
+    this.rightHand = this.el.querySelector('#rightHand');
+    this.leftFoot = this.el.querySelector('#leftFoot');
+    this.rightFoot = this.el.querySelector('#rightFoot');
+    this.walkTime = 0;
+    this.velocityV = 0; this.isJumping = false; this.gravity = -0.015; this.jumpStrength = 0.22;
+    window.addEventListener('keydown', (e) => {
+      if(e.code === 'Space') this.jump();
+      if(e.shiftKey) this.el.setAttribute('wasd-controls', 'acceleration: 120');
+    });
+    window.addEventListener('keyup', (e) => {
+      if(e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.el.setAttribute('wasd-controls', 'acceleration: 45');
+    });
+  },
+  jump: function() { if (!this.isJumping && gameRunning) { this.velocityV = this.jumpStrength; this.isJumping = true; } },
+  tick: function (time, delta) {
+    if (this.character) { this.character.object3D.rotation.set(-this.el.object3D.rotation.x, 0, -this.el.object3D.rotation.z); }
+    if (!gameRunning) return;
+    const pos = this.el.object3D.position;
+    pos.x = Math.max(-99, Math.min(99, pos.x));
+    pos.z = Math.max(-99, Math.min(99, pos.z));
+    if (this.isJumping) {
+      this.el.object3D.position.y += this.velocityV; this.velocityV += this.gravity;
+      if (this.el.object3D.position.y <= 0) { this.el.object3D.position.y = 0; this.isJumping = false; this.velocityV = 0; }
+    }
+    const currentPos = new THREE.Vector3(); this.el.object3D.getWorldPosition(currentPos);
+    const distance = currentPos.distanceTo(this.prevPos);
+    if (this.isJumping) {
+      this.leftHand.object3D.rotation.set(-0.4, 0, -0.1); this.rightHand.object3D.rotation.set(-0.4, 0, 0.1);
+    } else if (distance > 0.005) {
+      this.walkTime += distance * 15;
+      const swing = Math.sin(this.walkTime) * 0.5;
+      this.leftHand.object3D.rotation.set(swing, 0, 0); this.rightHand.object3D.rotation.set(-swing, 0, 0);
+      this.leftFoot.object3D.rotation.set(-swing, 0, 0); this.rightFoot.object3D.rotation.set(swing, 0, 0);
+    } else {
+      this.leftHand.object3D.rotation.set(0, 0, 0); this.rightHand.object3D.rotation.set(0, 0, 0);
+      this.leftFoot.object3D.rotation.set(0, 0, 0); this.rightFoot.object3D.rotation.set(0, 0, 0);
+    }
+    this.prevPos.copy(currentPos);
+  }
+});
+
+function randRange(min, max) { return Math.random() * (max - min) + min; }
+</script>
+</body>
+</html>
